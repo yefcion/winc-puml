@@ -17,6 +17,7 @@ import path from "node:path";
 import { renderLocal, renderServer } from "./renderer.mjs";
 import { Rasterizer, svgPageInfo, pixelsBase64 } from "./raster.mjs";
 import { createCanvas, setCanvasDiagram, applyCanvasEvents, renderCanvasFrame } from "./viewer.mjs";
+import { applyChanges } from "./changes.mjs";
 
 const PAGE_ID = "preview";
 const DIAGRAM_ID = "diagram";
@@ -421,6 +422,7 @@ function uiText() {
       failed: (reason) => "导出失败：" + reason,
       empty: "图表尚未渲染完成，无法导出",
       sameFile: "不能覆盖正在编辑的源文件",
+      exists: (target, suggestion) => "文件已存在，未覆盖 " + target + "；已改为 " + suggestion,
       noPath: "请输入导出路径",
       png: " PNG 图片",
       svg: " SVG 矢量图",
@@ -436,6 +438,7 @@ function uiText() {
     failed: (reason) => "Export failed: " + reason,
     empty: "The diagram is not rendered yet",
     sameFile: "Refusing to overwrite the source file",
+    exists: (target, suggestion) => "File already exists, not overwriting " + target + "; using " + suggestion,
     noPath: "Please enter a destination path",
     png: " PNG image",
     svg: " SVG vector",
@@ -460,14 +463,27 @@ function notifyMessage(message, isError = false) {
   notify("winc/notify", params);
 }
 
-/** 默认导出路径：与源文件同目录同名，扩展名为 .png。 */
+/** 默认导出路径：与源文件同目录同名，扩展名为 .png；已存在时自动取一个不冲突的名字。 */
 function suggestedExportPath(page) {
   if (page.path) {
     const dir = path.dirname(page.path);
     const name = path.basename(page.path, path.extname(page.path)) || "diagram";
-    return path.join(dir, name + ".png");
+    return uniqueExportPath(path.join(dir, name + ".png"));
   }
-  return path.join(os.homedir(), "diagram.png");
+  return uniqueExportPath(path.join(os.homedir(), "diagram.png"));
+}
+
+/** 目标文件已存在时，返回 name-1.png、name-2.png 这样第一个不冲突的路径。 */
+function uniqueExportPath(target) {
+  if (!fs.existsSync(target)) return target;
+  const dir = path.dirname(target);
+  const ext = path.extname(target);
+  const base = path.basename(target, ext);
+  for (let i = 1; i <= 999; i++) {
+    const candidate = path.join(dir, base + "-" + i + ext);
+    if (!fs.existsSync(candidate)) return candidate;
+  }
+  return path.join(dir, base + "-" + Date.now() + ext);
 }
 
 /** 把用户输入的路径解析为导出目标：.svg 导出矢量图，其余导出 PNG。 */
@@ -506,33 +522,48 @@ async function runExport(page) {
       notifyMessage(text.empty, true);
       return;
     }
-    let answer;
-    try {
-      answer = await request("winc/showInput", {
-        title: text.title,
-        value: suggestedExportPath(page),
-        placeholder: text.placeholder,
-      });
-    } catch (err) {
-      // 已有别的对话框占用或请求失败：提示后结束。
-      notifyMessage(text.failed(errorText(err)), true);
-      return;
-    }
-    const value = answer && typeof answer === "object" ? answer.value : null;
-    if (value == null) return; // 用户取消
-    const input = typeof value === "string" ? value.trim() : "";
-    if (!input) {
-      notifyMessage(text.failed(text.noPath), true);
-      return;
+    // 路径由用户确认；目标文件已存在时不覆盖，改为提示并把不冲突的名字填回输入框。
+    let value = suggestedExportPath(page);
+    let plan = null;
+    for (;;) {
+      let answer;
+      try {
+        answer = await request("winc/showInput", {
+          title: text.title,
+          value,
+          placeholder: text.placeholder,
+        });
+      } catch (err) {
+        // 已有别的对话框占用或请求失败：提示后结束。
+        notifyMessage(text.failed(errorText(err)), true);
+        return;
+      }
+      const answered = answer && typeof answer === "object" ? answer.value : null;
+      if (answered == null) return; // 用户取消
+      const input = typeof answered === "string" ? answered.trim() : "";
+      if (!input) {
+        notifyMessage(text.failed(text.noPath), true);
+        return;
+      }
+      if (!page.diagram || !page.diagram.info) {
+        notifyMessage(text.empty, true);
+        return;
+      }
+      const candidate = exportPlan(page, input);
+      if (isSourceFile(page, candidate.target)) {
+        notifyMessage(text.failed(text.sameFile), true);
+        return;
+      }
+      if (!fs.existsSync(candidate.target)) {
+        plan = candidate;
+        break;
+      }
+      value = uniqueExportPath(candidate.target);
+      notifyMessage(text.failed(text.exists(candidate.target, value)), true);
     }
     const diagram = page.diagram;
     if (!diagram || !diagram.info) {
       notifyMessage(text.empty, true);
-      return;
-    }
-    const plan = exportPlan(page, input);
-    if (isSourceFile(page, plan.target)) {
-      notifyMessage(text.failed(text.sameFile), true);
       return;
     }
     if (plan.svg) {
@@ -658,34 +689,6 @@ function handleDocumentChanged(params) {
   }
   if (params.revision != null) page.revision = params.revision;
   schedule(page);
-}
-
-/** 应用增量修改。位置以 1 起算，行内列号按字符（码点）计。 */
-function applyChanges(text, changes) {
-  const offsetOf = (line, column) => {
-    let lineStart = 0;
-    for (let i = 0; i < line - 1; i++) {
-      const nl = text.indexOf("\n", lineStart);
-      if (nl < 0) return text.length;
-      lineStart = nl + 1;
-    }
-    let offset = lineStart;
-    let remaining = Math.max(0, column - 1);
-    while (remaining > 0 && offset < text.length && text[offset] !== "\n") {
-      const code = text.codePointAt(offset);
-      offset += code > 0xffff ? 2 : 1;
-      remaining--;
-    }
-    return Math.min(offset, text.length);
-  };
-  let out = text;
-  for (const change of changes) {
-    if (!change || !change.start || !change.end) continue;
-    const start = offsetOf(change.start.line, change.start.column);
-    const end = offsetOf(change.end.line, change.end.column);
-    out = out.slice(0, start) + (change.text || "") + out.slice(end);
-  }
-  return out;
 }
 
 function handleClick(params) {

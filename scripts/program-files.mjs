@@ -16,6 +16,7 @@ export const TARGETS = [
 
 export const PROGRAM_FILES = [
   "main.mjs",
+  "changes.mjs",
   "renderer.mjs",
   "raster.mjs",
   "viewer.mjs",

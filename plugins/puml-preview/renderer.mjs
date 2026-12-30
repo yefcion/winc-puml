@@ -14,6 +14,10 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const VENDOR = path.join(HERE, "vendor");
 const CORE_DIR = path.join(VENDOR, "plantuml-core");
 
+// 本地引擎会把 globalThis.fetch 换成只读插件目录的版本（见 loadEngine），
+// 这里先保存 Node 自带的 fetch，供 renderServer 访问用户配置的 PlantUML 服务器。
+const nativeFetch = globalThis.fetch;
+
 let engine = null;
 let engineError = null;
 let enginePromise = null;
@@ -214,7 +218,7 @@ export async function renderServer(baseUrl, text, { timeoutMs = 15000 } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(url, { signal: controller.signal });
+    const response = await nativeFetch(url, { signal: controller.signal });
     if (!response.ok) throw new Error("PlantUML 服务器返回 HTTP " + response.status);
     const svg = await response.text();
     if (!/<svg[\s>]/i.test(svg)) throw new Error("PlantUML 服务器没有返回 SVG");

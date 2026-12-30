@@ -39,7 +39,7 @@ WINC_PUML_PLUGIN_DIR=plugins/puml-preview/.winc-bin node tests/protocol-test.mjs
 node scripts/package.mjs --verify
 
 # 生成可安装 ZIP（插件包，安装时由 winc 从 Release 下载平台程序归档）
-winc plugin pack plugins/puml-preview -o dist/puml-preview-0.3.0.zip
+winc plugin pack plugins/puml-preview -o dist/puml-preview-0.3.1.zip
 ```
 
 修改版本号后需要重新生成清单里的归档摘要：
@@ -50,7 +50,7 @@ node scripts/package.mjs --update-manifest
 
 ## 发布与提交
 
-发布流程与向 winc-registry 提交注册 PR 的步骤见 [docs/SUBMIT.md](docs/SUBMIT.md)；注册文件模板在 [registry/dev.puml-preview.toml](registry/dev.puml-preview.toml)。
+发布流程与向 winc-registry 提交注册 PR 的步骤见 [docs/SUBMIT.md](docs/SUBMIT.md)；注册文件模板在 [registry/yefcion.puml-preview.toml](registry/yefcion.puml-preview.toml)。
 
 ## 许可证
 

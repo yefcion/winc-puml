@@ -4,8 +4,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
+import http from "node:http";
 import { fileURLToPath } from "node:url";
 import { exportButtonRect } from "../plugins/puml-preview/viewer.mjs";
+import { applyChanges } from "../plugins/puml-preview/changes.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const plugin = process.env.WINC_PUML_PLUGIN_DIR
@@ -267,6 +269,72 @@ send("winc/documentChanged", { document: 3, revision: 4, modified: true, text: p
 const again = await waitFor(renderCanvasNode);
 assert.equal(again.params.nodes[0].type, "canvas");
 console.log("15. 空内容显示提示，恢复后重新渲染 canvas");
+
+// applyChanges：多条 changes 按顺序生效，每条的位置相对上一条的结果计算
+const ch = (sl, sc, el, ec, text) => ({ start: { line: sl, column: sc }, end: { line: el, column: ec }, text });
+// 第一条把 B 换成 XY（ABC -> AXYC），第二条的列 3..4 在上一步的结果里是 Y，换成 Z -> AXZC。
+// 若都按原始文本计算，第二条会删掉 C 得到 ABZ。
+assert.equal(applyChanges("ABC\n", [ch(1, 2, 1, 3, "XY"), ch(1, 3, 1, 4, "Z")]), "AXZC\n");
+// 同一位置连续插入：aXb -> aXYb
+assert.equal(applyChanges("ab", [ch(1, 2, 1, 2, "X"), ch(1, 3, 1, 3, "Y")]), "aXYb");
+// 先删第一行，再删掉剩下的第一行（原文本的第一行已经不存在）
+assert.equal(
+  applyChanges("@startuml\n@enduml", [ch(1, 1, 2, 1, ""), ch(1, 1, 1, 9, "")]),
+  "",
+);
+console.log("16. applyChanges 逐条按顺序应用");
+
+// 导出不覆盖已有文件：提示并把不冲突的名字填回输入框
+const existing = path.join(tmpDir, "already.png");
+fs.writeFileSync(existing, "original-bytes");
+req = canvasFrame(W, H, SCALE, clickEvents, "rgbaFile");
+res = await waitFor((m) => m.id === req.id);
+assert.ok(!res.error, JSON.stringify(res.error));
+const ask5 = await waitFor(isShowInput);
+respond(ask5.id, { value: existing });
+const note5 = await waitFor(isNotify);
+assert.equal(note5.params.level, "error", JSON.stringify(note5));
+assert.ok(note5.params.message.includes("文件已存在"), note5.params.message);
+const ask6 = await waitFor(isShowInput);
+assert.equal(ask6.params.value, path.join(tmpDir, "already-1.png"));
+respond(ask6.id, { value: ask6.params.value });
+const note6 = await waitFor(isNotify);
+assert.ok(!note6.params.level, JSON.stringify(note6));
+assert.equal(fs.readFileSync(existing, "utf8"), "original-bytes", "已有文件不应被覆盖");
+assert.ok(fs.existsSync(path.join(tmpDir, "already-1.png")));
+console.log("17. 导出不覆盖已有文件，提示后导出到不冲突的名字");
+
+// 本地引擎接管 globalThis.fetch 之后，PlantUML 服务器请求仍须可用
+{
+  const svgBody = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>';
+  const server = http.createServer((rq, rs) => {
+    rs.writeHead(200, { "Content-Type": "image/svg+xml" });
+    rs.end(svgBody);
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const port = server.address().port;
+  const { renderLocal, renderServer } = await import("../plugins/puml-preview/renderer.mjs");
+  await renderLocal(puml); // 加载本地引擎（会替换 globalThis.fetch）
+  const served = await renderServer("http://127.0.0.1:" + port + "/", puml, { timeoutMs: 5000 });
+  assert.ok(served.includes("<svg"), served.slice(0, 120));
+  server.close();
+  console.log("18. 本地引擎加载后 PlantUML 服务器请求仍可用");
+}
+
+// 一次批量修改（多条 changes）按顺序应用：两条删除后文档为空，回到提示节点
+const batchSource = "@startuml\n@enduml";
+send("winc/documentChanged", { document: 3, revision: 5, modified: true, text: batchSource });
+await waitFor((m) => m.method === "winc/redrawCanvas");
+send("winc/documentChanged", {
+  document: 3,
+  revision: 6,
+  modified: true,
+  baseRevision: 5,
+  changes: [ch(1, 1, 2, 1, ""), ch(1, 1, 1, 9, "")],
+});
+const cleared = await waitFor((m) => m.method === "winc/render");
+assert.equal(cleared.params.nodes[0].type, "text");
+console.log("19. 批量修改按顺序应用后文档为空");
 
 send("winc/pageClosed", { page: "preview", tab: 7 });
 send("winc/exit", {});
