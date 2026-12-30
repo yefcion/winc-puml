@@ -1,0 +1,12 @@
+# 注册文件模板：发布后复制到 DEEIX-AI/winc-registry 仓库的 plugins/dev.puml-preview.toml，
+# 并把下面的占位值替换为真实数据（步骤见 docs/SUBMIT.md）。
+repository = "yefcion/winc-puml"
+owner_id = 0            # https://api.github.com/repos/yefcion/winc-puml 中 owner.id
+repository_id = 0       # https://api.github.com/repos/yefcion/winc-puml 中 id
+path = "plugins/puml-preview"
+version = "0.3.0"
+commit = "0000000000000000000000000000000000000000"  # 默认分支上包含该版本的完整 commit SHA
+
+[[authors]]
+name = "yefcion"
+github = "yefcion"

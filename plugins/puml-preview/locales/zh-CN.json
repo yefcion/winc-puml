@@ -1,0 +1,12 @@
+{
+  "plugin.name": "PlantUML 预览",
+  "plugin.description": "在 winc 中实时预览 .puml 文件：编辑源码时在旁边显示 PlantUML 渲染图",
+  "page.preview.title": "PlantUML 预览",
+  "setting.serverUrl.title": "PlantUML 服务器",
+  "setting.serverUrl.description": "可选。例如 https://www.plantuml.com/plantuml 或自建服务器。留空则使用随插件附带的本地引擎渲染（无需 Java 或网络）",
+  "setting.serverTimeout.title": "服务器超时（秒）",
+  "setting.serverTimeout.description": "请求 PlantUML 服务器的超时时间",
+  "setting.renderDelay.title": "渲染延迟（毫秒）",
+  "setting.renderDelay.description": "停止输入多久后重新渲染，避免连续按键时频繁渲染",
+  "requires.node": "需要安装 Node.js 18 或更高版本以运行插件程序（https://nodejs.org）"
+}

@@ -1,0 +1,13 @@
+@startuml
+package "前端" {
+  [编辑器] as Editor
+  [puml 插件] as Plugin
+}
+package "后端" {
+  [PlantUML 引擎] as Engine
+  database "缓存" as Cache
+}
+Editor --> Plugin : 源码变化
+Plugin --> Engine : 渲染请求
+Engine --> Cache : 复用结果
+@enduml

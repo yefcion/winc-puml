@@ -1,0 +1,101 @@
+{
+  "$schema": "https://winc.si/schema/plugin.schema.json",
+  "manifestVersion": 1,
+  "type": "code",
+  "license": "MIT",
+  "id": "dev.puml-preview",
+  "name": "%plugin.name%",
+  "version": "0.3.0",
+  "winc": ">=0.4.0",
+  "description": "%plugin.description%",
+  "categories": ["viewers"],
+  "platforms": ["macos", "linux", "windows"],
+  "requires": [
+    {
+      "program": "node",
+      "message": "%requires.node%",
+      "url": "https://nodejs.org"
+    }
+  ],
+  "permissions": [
+    { "kind": "process", "command": "node" },
+    { "kind": "file", "scope": "all" }
+  ],
+  "main": {
+    "command": "node ${plugin:dir}/.winc-bin/main.mjs",
+    "platforms": ["macos", "linux", "windows"],
+    "binaries": {
+      "macos-arm64": {
+        "url": "https://github.com/yefcion/winc-puml/releases/download/v0.3.0/puml-preview-macos-arm64.zip",
+        "sha256": "c2e88b56b5a53a978b86f7f03970863df18509d6bb26d57bd039fe28b87adc50",
+        "size": 20318039
+      },
+      "macos-x64": {
+        "url": "https://github.com/yefcion/winc-puml/releases/download/v0.3.0/puml-preview-macos-x64.zip",
+        "sha256": "c2e88b56b5a53a978b86f7f03970863df18509d6bb26d57bd039fe28b87adc50",
+        "size": 20318039
+      },
+      "linux-arm64": {
+        "url": "https://github.com/yefcion/winc-puml/releases/download/v0.3.0/puml-preview-linux-arm64.zip",
+        "sha256": "c2e88b56b5a53a978b86f7f03970863df18509d6bb26d57bd039fe28b87adc50",
+        "size": 20318039
+      },
+      "linux-x64": {
+        "url": "https://github.com/yefcion/winc-puml/releases/download/v0.3.0/puml-preview-linux-x64.zip",
+        "sha256": "c2e88b56b5a53a978b86f7f03970863df18509d6bb26d57bd039fe28b87adc50",
+        "size": 20318039
+      },
+      "windows-arm64": {
+        "url": "https://github.com/yefcion/winc-puml/releases/download/v0.3.0/puml-preview-windows-arm64.zip",
+        "sha256": "c2e88b56b5a53a978b86f7f03970863df18509d6bb26d57bd039fe28b87adc50",
+        "size": 20318039
+      },
+      "windows-x64": {
+        "url": "https://github.com/yefcion/winc-puml/releases/download/v0.3.0/puml-preview-windows-x64.zip",
+        "sha256": "c2e88b56b5a53a978b86f7f03970863df18509d6bb26d57bd039fe28b87adc50",
+        "size": 20318039
+      }
+    }
+  },
+  "contributes": {
+    "settings": [
+      {
+        "key": "serverUrl",
+        "title": "%setting.serverUrl.title%",
+        "description": "%setting.serverUrl.description%",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "serverTimeout",
+        "title": "%setting.serverTimeout.title%",
+        "description": "%setting.serverTimeout.description%",
+        "type": "number",
+        "default": 15,
+        "min": 1,
+        "max": 120
+      },
+      {
+        "key": "renderDelay",
+        "title": "%setting.renderDelay.title%",
+        "description": "%setting.renderDelay.description%",
+        "type": "number",
+        "default": 400,
+        "min": 0,
+        "max": 5000
+      }
+    ],
+    "pages": [
+      {
+        "id": "preview",
+        "title": "%page.preview.title%",
+        "where": "preview",
+        "preview": { "patterns": ["*.puml", "*.plantuml", "*.pu", "*.iuml", "*.wsd"] }
+      }
+    ],
+    "fileIcons": [
+      { "icon": "icons/puml.svg", "extensions": ["puml", "plantuml", "pu", "iuml", "wsd"] }
+    ]
+  }
+}
+

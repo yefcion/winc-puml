@@ -1,0 +1,17 @@
+@startuml
+class Order {
+  +id: String
+  +total: Decimal
+  +pay()
+}
+class Customer {
+  +name: String
+  +address: String
+}
+class Payment {
+  +method: String
+  +amount: Decimal
+}
+Customer "1" --> "*" Order : places
+Order "1" --> "0..*" Payment : paid by
+@enduml

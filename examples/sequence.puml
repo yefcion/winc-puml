@@ -1,0 +1,15 @@
+@startuml
+actor 用户
+participant "winc 编辑器" as Winc
+participant "puml 插件" as Plugin
+database "PlantUML 引擎" as Engine
+
+用户 -> Winc : 打开 order.puml
+Winc -> Plugin : pageOpened + documentOpened
+Plugin -> Engine : 渲染 SVG
+Engine --> Plugin : <svg>
+Plugin --> Winc : winc/render
+Winc --> 用户 : 在右侧显示时序图
+
+note over Winc, Plugin : 编辑源码时自动重新渲染
+@enduml

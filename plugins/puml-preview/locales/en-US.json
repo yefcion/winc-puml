@@ -1,0 +1,12 @@
+{
+  "plugin.name": "PlantUML Preview",
+  "plugin.description": "Live preview for .puml files: render PlantUML diagrams next to the source while you edit",
+  "page.preview.title": "PlantUML Preview",
+  "setting.serverUrl.title": "PlantUML server",
+  "setting.serverUrl.description": "Optional. For example https://www.plantuml.com/plantuml or your own server. Leave empty to render with the bundled local engine (no Java or network needed)",
+  "setting.serverTimeout.title": "Server timeout (seconds)",
+  "setting.serverTimeout.description": "How long to wait for the PlantUML server",
+  "setting.renderDelay.title": "Render delay (ms)",
+  "setting.renderDelay.description": "How long to wait after the last keystroke before rendering again",
+  "requires.node": "Node.js 18 or later is required to run the plugin program (https://nodejs.org)"
+}

@@ -1,0 +1,4 @@
+dist/
+plugins/puml-preview/.winc-bin/
+node_modules/
+.DS_Store
